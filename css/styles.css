@@ -60,11 +60,7 @@ body {
     rgba(192,57,43,.90) 25%,
     rgba(192,57,43,.20) 48%,
     rgba(0,0,0,0) 65%
-  ),
-  url("../assets/camion.png");
-  background-repeat: no-repeat;
-  background-size: 58% auto;
-  background-position: 108% center;
+  );
   padding: 72px 48px 120px;
   overflow: hidden;
   display: flex;
@@ -77,10 +73,37 @@ body {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to bottom, var(--rojo) 0%, transparent 22%, transparent 68%, var(--rojo) 100%),
-    linear-gradient(to right, transparent 42%, transparent 60%, rgba(192,57,43,0.6) 80%, var(--rojo) 100%);
+    linear-gradient(to bottom, var(--rojo) 0%, transparent 22%, transparent 68%, var(--rojo) 100%);
   pointer-events: none;
   z-index: 0;
+}
+
+.hero-image-wrapper {
+  position: absolute;
+  right: -3%;
+  top: 0;
+  width: 65%;
+  height: 100%;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.hero-image-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right;
+  display: block;
+}
+
+.hero-image-wrapper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, var(--rojo) 0%, var(--rojo) 8%, transparent 22%),
+    linear-gradient(to bottom, var(--rojo) 0%, transparent 12%, transparent 88%, var(--rojo) 100%);
+  pointer-events: none;
 }
 
 .hero-grain {
@@ -514,13 +537,12 @@ body {
 /* ── RESPONSIVE ───────────────────────────────────────── */
 @media (max-width: 640px) {
   .hero {
-    background-size: cover;
-    background-position: center;
     padding: 60px 20px 90px;
-    background-image:
-      linear-gradient(rgba(192,57,43,0.82), rgba(192,57,43,0.82)),
-      url("../assets/camion.png");
     text-align: center;
+  }
+  .hero-image-wrapper {
+    width: 100%;
+    opacity: .3;
   }
   .hero::after { display: none; }
   .hero-content { max-width: 100%; }
