@@ -5,6 +5,14 @@ let todos = []
 /* ── Icono placeholder ─────────────────────────────────── */
 const iconoCat = categoria => CATEGORIAS[categoria]?.icono || '📦'
 
+/* ── Fallback de imagen rota (llamado desde onerror) ───── */
+window.imgFallback = img => {
+  const ph = document.createElement('div')
+  ph.className = 'ph'
+  ph.textContent = iconoCat(img.dataset.categoria)
+  img.replaceWith(ph)
+}
+
 /* ── Construir tarjeta ─────────────────────────────────── */
 function buildCard(p) {
   const tags = p.tags ? p.tags.split(',').map(t => t.trim()).filter(Boolean) : []
@@ -15,7 +23,7 @@ function buildCard(p) {
 
   const imgUrl = getImageUrl(p.imagen)
   const imgHTML = imgUrl
-    ? `<img src="${esc(imgUrl)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'ph\\'>${esc(iconoCat(p.categoria))}</div>'">`
+    ? `<img src="${esc(imgUrl)}" alt="${esc(p.nombre)}" loading="lazy" data-categoria="${esc(p.categoria)}" onerror="imgFallback(this)">`
     : `<div class="ph">${esc(iconoCat(p.categoria))}</div>`
 
   const promoHTML = (p.promo_cantidad && p.promo_precio)

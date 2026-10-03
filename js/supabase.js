@@ -26,7 +26,7 @@ export let CATEGORIAS = {
   aderezos:   { nombre: 'Aderezos',   icono: '🫙', orden: 90 },
 }
 
-const CATEGORIAS_FALLBACK = CATEGORIAS
+const CATEGORIAS_FALLBACK = { ...CATEGORIAS }
 
 export async function cargarCategorias() {
   const { data, error } = await db.from('categorias').select('*').order('orden').order('nombre')
