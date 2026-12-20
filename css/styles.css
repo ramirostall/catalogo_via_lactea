@@ -382,6 +382,50 @@ body {
   padding-left: 2px;
 }
 
+/* ── CHIPS DE SUBCATEGORÍA ────────────────────────────── */
+.subcat-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: -12px 0 28px;
+}
+.subcat-chip {
+  padding: 7px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 100px;
+  background: var(--surface);
+  color: var(--texto);
+  font-family: inherit;
+  font-size: .82rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all .16s;
+}
+.subcat-chip span { color: var(--texto-muted); font-size: .75rem; margin-left: 2px; }
+.subcat-chip:hover { border-color: var(--rojo-light); }
+.subcat-chip.active { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+.subcat-chip.active span { color: rgba(255,255,255,.75); }
+
+/* ── VOLVER ARRIBA ────────────────────────────────────── */
+.top-btn {
+  position: fixed;
+  bottom: 28px; left: 28px;
+  width: 46px; height: 46px;
+  border: 1.5px solid var(--border);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--rojo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-hover);
+  cursor: pointer;
+  z-index: 998;
+  transition: transform .2s;
+}
+.top-btn:hover { transform: translateY(-2px); }
+
 /* ── GRID DE PRODUCTOS ────────────────────────────────── */
 .productos-grid {
   display: grid;
@@ -793,11 +837,54 @@ body.cart-abierto { overflow: hidden; }
   .filter-sel, .search-input-box { width: 100%; }
   .search-wrap { margin-top: 20px; }
   .main { margin: 24px auto 80px; padding: 0 16px; }
+  /* Tarjeta en formato lista: foto a la izquierda, datos y botón a la derecha */
   .productos-grid {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 12px;
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
-  .product-card { padding: 16px; }
+  .product-card {
+    display: grid;
+    grid-template-columns: 76px 1fr auto;
+    grid-template-areas:
+      "img tags   tags"
+      "img nombre nombre"
+      "img precio ctrl";
+    column-gap: 12px;
+    row-gap: 4px;
+    padding: 10px 12px;
+  }
+  .product-card:hover { transform: none; }
+  .tags-row { grid-area: tags; }
+  .tag { font-size: .65rem; padding: 2px 8px; }
+  .product-nombre { grid-area: nombre; font-size: .88rem; }
+  .product-img-wrap {
+    grid-area: img;
+    width: 76px; height: 76px;
+    aspect-ratio: auto;
+    align-self: center;
+  }
+  .ph { font-size: 2rem; }
+  .precios-wrap { grid-area: precio; align-self: end; margin-top: 0; min-width: 0; }
+  .precio-principal { font-size: 1.02rem; }
+  .unidad { display: block; margin-left: 0; }
+  .precio-promo { font-size: .78rem; margin-top: 2px; }
+  .product-card .cart-ctrl { grid-area: ctrl; align-self: end; width: 108px; min-height: 34px; }
+  .product-card .btn-agregar { height: 34px; font-size: .82rem; }
+  .product-card .qty { height: 34px; }
+  .product-card .qty-btn { width: 28px; height: 28px; }
+
+  .cat-header { margin-bottom: 18px; }
+  .cat-header h2 { font-size: 1.5rem; }
+  .subcat-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: -6px -16px 20px;
+    padding: 0 16px 4px;
+    scrollbar-width: none;
+  }
+  .subcat-chips::-webkit-scrollbar { display: none; }
+  .subcat-section { margin-bottom: 24px; }
+  .top-btn { bottom: 18px; left: 18px; width: 42px; height: 42px; }
   .footer { padding: 36px 16px; }
   .wa-btn { bottom: 18px; right: 18px; }
   .cart-fab { bottom: 86px; right: 18px; }

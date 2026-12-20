@@ -54,10 +54,68 @@ function buildCard(p) {
     </div>`
 }
 
+/* ══════════════════════════════════════════════════════════
+   VISTA POR CATEGORÍA
+   - Se muestra UNA categoría a la vez (los botones de arriba son pestañas).
+   - Si hay texto de búsqueda o marca elegida, se busca en TODAS las
+     categorías (sin las secciones virtuales, para no repetir productos).
+   - Dentro de cada categoría, chips para filtrar por subcategoría.
+══════════════════════════════════════════════════════════ */
+let catActiva = null
+const subActiva = {}       // { [catId]: subcategoría elegida ('' = todas) }
+const nombresVista = {}    // { [catId]: nombre para mostrar }
+
+const esPromo = p => !!(p.promo_cantidad && p.promo_precio)
+const esSinTacc = p => !!(p.tags && p.tags.includes('SIN TACC'))
+
+function ordenCat(a, b) {
+  return (CATEGORIAS[a]?.orden || 0) - (CATEGORIAS[b]?.orden || 0) || a.localeCompare(b)
+}
+
+/* grupos: [[nombreSubcategoria, productos[]], ...] */
+function seccionHTML(id, icono, nombre, grupos, virtual = false) {
+  const chips = grupos.length > 1
+    ? `<div class="subcat-chips" role="group" aria-label="Subcategorías">
+        <button type="button" class="subcat-chip active" data-sub="">Todas</button>
+        ${grupos.map(([sub, prods]) =>
+          `<button type="button" class="subcat-chip" data-sub="${esc(sub)}">${esc(sub)} <span>${prods.length}</span></button>`
+        ).join('')}
+      </div>`
+    : ''
+
+  const subsHTML = grupos.map(([sub, prods]) => `
+    <div class="subcat-section" data-subcat="${esc(sub)}">
+      <div class="subcat-title">${esc(sub)}</div>
+      <div class="productos-grid">${prods.map(buildCard).join('')}</div>
+    </div>`).join('')
+
+  return `<section class="cat-section" id="cat-${esc(id)}" data-cat="${esc(id)}"${virtual ? ' data-virtual="1"' : ''}>
+      <div class="cat-header">
+        <span class="cat-icon">${esc(icono)}</span>
+        <h2>${esc(nombre)}</h2>
+        <div class="cat-line"></div>
+      </div>
+      ${chips}
+      ${subsHTML}
+    </section>`
+}
+
+/* Secciones virtuales (Promos, Sin TACC): agrupadas por categoría */
+function gruposPorCategoria(prods) {
+  const g = {}
+  prods.forEach(p => { (g[p.categoria || 'otros'] ||= []).push(p) })
+  return Object.keys(g).sort(ordenCat).map(cat => [CATEGORIAS[cat]?.nombre || cat, g[cat]])
+}
+
+function navBtn(id, icono, nombre) {
+  return `<button class="nav-cat-btn" data-cat="${esc(id)}"><span>${esc(icono)}</span>${esc(nombre)}</button>`
+}
+
 /* ── Renderizar catálogo ───────────────────────────────── */
 function renderCatalogo(productos) {
   todos = productos
   const catalogo = document.getElementById('catalogo')
+  const navEl = document.getElementById('nav-cats')
 
   // Agrupar por categoria → subcategoria
   const grupos = {}
@@ -68,61 +126,38 @@ function renderCatalogo(productos) {
     if (!grupos[cat][sub]) grupos[cat][sub] = []
     grupos[cat][sub].push(p)
   })
+  const catsOrdenadas = Object.keys(grupos).sort(ordenCat)
 
-  // Nav
-  const catsOrdenadas = Object.keys(grupos).sort((a, b) =>
-    (CATEGORIAS[a]?.orden || 0) - (CATEGORIAS[b]?.orden || 0) || a.localeCompare(b))
+  const promos = productos.filter(esPromo)
+  const sinTacc = productos.filter(esSinTacc)
 
-  const navEl = document.getElementById('nav-cats')
-  navEl.innerHTML = catsOrdenadas.map(catId => {
-    const info = CATEGORIAS[catId] || { nombre: catId, icono: '📦' }
-    return `<button class="nav-cat-btn" data-cat="${catId}">
-      <span>${esc(info.icono)}</span>${esc(info.nombre)}
-    </button>`
-  }).join('')
+  let navHTML = ''
+  let seccionesHTML = ''
 
-  // Secciones
-  catalogo.innerHTML = catsOrdenadas.map(catId => {
-    const info = CATEGORIAS[catId] || { nombre: catId, icono: '📦' }
-    const subsHTML = Object.keys(grupos[catId]).map(subNombre => {
-      const prods = grupos[catId][subNombre]
-      return `<div class="subcat-section" data-subcat="${esc(subNombre)}">
-        <div class="subcat-title">${esc(subNombre)}</div>
-        <div class="productos-grid">${prods.map(buildCard).join('')}</div>
-      </div>`
-    }).join('')
-
-    return `<section class="cat-section" id="cat-${catId}" data-cat="${catId}">
-      <div class="cat-header">
-        <span class="cat-icon">${esc(info.icono)}</span>
-        <h2>${esc(info.nombre)}</h2>
-        <div class="cat-line"></div>
-      </div>
-      ${subsHTML}
-    </section>`
-  }).join('')
-
-  // Sin TACC virtual
-  const sinTacc = productos.filter(p => p.tags && p.tags.includes('SIN TACC'))
-  if (sinTacc.length) {
-    const btn = `<button class="nav-cat-btn" data-cat="sin-tacc"><span>🌾</span>Sin TACC</button>`
-    navEl.insertAdjacentHTML('beforeend', btn)
-    catalogo.insertAdjacentHTML('beforeend', `
-      <section class="cat-section" id="cat-sin-tacc" data-cat="sin-tacc">
-        <div class="cat-header">
-          <span class="cat-icon">🌾</span>
-          <h2>Sin TACC</h2>
-          <div class="cat-line"></div>
-        </div>
-        <div class="subcat-section">
-          <div class="subcat-title">Productos certificados Sin TACC</div>
-          <div class="productos-grid">${sinTacc.map(buildCard).join('')}</div>
-        </div>
-      </section>`)
+  if (promos.length) {
+    nombresVista.promos = 'Promos'
+    navHTML += navBtn('promos', '⭐', 'Promos')
+    seccionesHTML += seccionHTML('promos', '⭐', 'Promos', gruposPorCategoria(promos), true)
   }
 
+  catsOrdenadas.forEach(catId => {
+    const info = CATEGORIAS[catId] || { nombre: catId, icono: '📦' }
+    nombresVista[catId] = info.nombre
+    navHTML += navBtn(catId, info.icono, info.nombre)
+    seccionesHTML += seccionHTML(catId, info.icono, info.nombre, Object.entries(grupos[catId]))
+  })
+
+  if (sinTacc.length) {
+    nombresVista['sin-tacc'] = 'Sin TACC'
+    navHTML += navBtn('sin-tacc', '🌾', 'Sin TACC')
+    seccionesHTML += seccionHTML('sin-tacc', '🌾', 'Sin TACC', gruposPorCategoria(sinTacc), true)
+  }
+
+  navEl.innerHTML = navHTML
+  catalogo.innerHTML = seccionesHTML
+
   // Marcas en filtro
-  const marcas = [...new Set(productos.map(p => p.marca))].sort()
+  const marcas = [...new Set(productos.map(p => p.marca).filter(Boolean))].sort()
   const sel = document.getElementById('filter-marca')
   marcas.forEach(m => {
     const o = document.createElement('option')
@@ -131,51 +166,90 @@ function renderCatalogo(productos) {
     sel.appendChild(o)
   })
 
-  document.getElementById('results-count').innerHTML = `<strong>${todos.length}</strong> productos`
   document.getElementById('loading').classList.add('hidden')
 
-  // Activar primer nav
-  const firstCat = catsOrdenadas[0]
-  activarNav(firstCat)
+  // Categoría inicial: la del link (#quesos) si existe, si no Promos, si no la primera
+  const desdeHash = decodeURIComponent(location.hash.slice(1))
+  catActiva = nombresVista[desdeHash] ? desdeHash : (promos.length ? 'promos' : catsOrdenadas[0])
+
   bindEvents()
+  actualizarVista()
+  centrarBotonNav()
   initCarrito(productos)
 }
 
-/* ── Activar categoría ─────────────────────────────────── */
-function activarNav(catId) {
-  document.querySelectorAll('.nav-cat-btn').forEach(b =>
-    b.classList.toggle('active', b.dataset.cat === catId))
-  const sec = document.getElementById(`cat-${catId}`)
-  if (sec) {
-    const top = sec.getBoundingClientRect().top + window.scrollY - 70
-    window.scrollTo({ top, behavior: 'smooth' })
-  }
+/* ── Cambiar de categoría ──────────────────────────────── */
+function setCategoria(catId) {
+  catActiva = catId
+  subActiva[catId] = ''
+  document.getElementById('search-input').value = ''
+  document.getElementById('filter-marca').value = ''
+  document.getElementById('filter-promo').checked = false
+  history.replaceState(null, '', `#${encodeURIComponent(catId)}`)
+  actualizarVista()
+  centrarBotonNav()
+
+  // Si el usuario estaba abajo, subir hasta donde arranca el catálogo
+  const hero = document.querySelector('.hero')
+  const inicio = hero.offsetTop + hero.offsetHeight
+  if (window.scrollY > inicio) window.scrollTo({ top: inicio, behavior: 'smooth' })
 }
 
-/* ── Filtros ───────────────────────────────────────────── */
-function aplicarFiltros() {
+function centrarBotonNav() {
+  const inner = document.getElementById('nav-cats')
+  const btn = inner.querySelector(`.nav-cat-btn[data-cat="${CSS.escape(catActiva || '')}"]`)
+  if (btn) inner.scrollTo({ left: btn.offsetLeft - inner.clientWidth / 2 + btn.offsetWidth / 2, behavior: 'smooth' })
+}
+
+/* ── Mostrar / ocultar según categoría, subcategoría y filtros ── */
+function actualizarVista() {
   const q = document.getElementById('search-input').value.trim().toLowerCase()
   const marca = document.getElementById('filter-marca').value
   const soloPromo = document.getElementById('filter-promo').checked
+  const global = !!(q || marca)
   let visibles = 0
 
-  document.querySelectorAll('.product-card').forEach(card => {
-    const ok =
-      (!q || card.dataset.nombre.includes(q) || card.dataset.marca.includes(q) || card.dataset.cat.includes(q) || card.dataset.catName.includes(q)) &&
-      (!marca || card.dataset.marca === marca) &&
-      (!soloPromo || card.dataset.promo === '1')
-    card.style.display = ok ? '' : 'none'
-    if (ok) visibles++
+  document.querySelectorAll('.cat-section').forEach(sec => {
+    const catId = sec.dataset.cat
+    const enVista = global ? sec.dataset.virtual !== '1' : catId === catActiva
+    if (!enVista) { sec.style.display = 'none'; return }
+
+    const sub = global ? '' : (subActiva[catId] || '')
+    let visSec = 0
+
+    sec.querySelectorAll('.subcat-section').forEach(ss => {
+      const subOk = !sub || ss.dataset.subcat === sub
+      let visSub = 0
+      ss.querySelectorAll('.product-card').forEach(card => {
+        const ok = subOk &&
+          (!q || card.dataset.nombre.includes(q) || card.dataset.marca.includes(q) || card.dataset.cat.includes(q) || card.dataset.catName.includes(q)) &&
+          (!marca || card.dataset.marca === marca) &&
+          (!soloPromo || card.dataset.promo === '1')
+        card.style.display = ok ? '' : 'none'
+        if (ok) visSub++
+      })
+      ss.style.display = visSub ? '' : 'none'
+      visSec += visSub
+    })
+
+    const chips = sec.querySelector('.subcat-chips')
+    if (chips) {
+      chips.classList.toggle('hidden', global)
+      chips.querySelectorAll('.subcat-chip').forEach(c => c.classList.toggle('active', c.dataset.sub === sub))
+    }
+
+    // En modo categoría la sección queda visible aunque no haya resultados (para poder cambiar el chip)
+    sec.style.display = global && !visSec ? 'none' : ''
+    visibles += visSec
   })
 
-  document.querySelectorAll('.subcat-section').forEach(s => {
-    s.style.display = [...s.querySelectorAll('.product-card')].some(c => c.style.display !== 'none') ? '' : 'none'
-  })
-  document.querySelectorAll('.cat-section').forEach(s => {
-    s.style.display = [...s.querySelectorAll('.product-card')].some(c => c.style.display !== 'none') ? '' : 'none'
-  })
+  document.querySelectorAll('.nav-cat-btn').forEach(b =>
+    b.classList.toggle('active', !global && b.dataset.cat === catActiva))
 
-  document.getElementById('results-count').innerHTML = `<strong>${visibles}</strong> producto${visibles !== 1 ? 's' : ''}`
+  const plural = visibles !== 1 ? 's' : ''
+  document.getElementById('results-count').innerHTML = global
+    ? `<strong>${visibles}</strong> resultado${plural} en todas las categorías`
+    : `<strong>${visibles}</strong> producto${plural} en ${esc(nombresVista[catActiva] || '')}`
   document.getElementById('no-results').classList.toggle('hidden', visibles > 0)
 }
 
@@ -183,36 +257,36 @@ function aplicarFiltros() {
 function bindEvents() {
   document.getElementById('nav-cats').addEventListener('click', e => {
     const btn = e.target.closest('.nav-cat-btn')
-    if (!btn) return
-    document.getElementById('search-input').value = ''
-    document.getElementById('filter-marca').value = ''
-    document.getElementById('filter-promo').checked = false
-    document.querySelectorAll('.product-card, .subcat-section, .cat-section').forEach(el => el.style.display = '')
-    document.getElementById('results-count').innerHTML = `<strong>${todos.length}</strong> productos`
-    document.getElementById('no-results').classList.add('hidden')
-    activarNav(btn.dataset.cat)
+    if (btn) setCategoria(btn.dataset.cat)
   })
 
-  document.getElementById('search-input').addEventListener('input', aplicarFiltros)
-  document.getElementById('filter-marca').addEventListener('change', aplicarFiltros)
-  document.getElementById('filter-promo').addEventListener('change', aplicarFiltros)
+  document.getElementById('catalogo').addEventListener('click', e => {
+    const chip = e.target.closest('.subcat-chip')
+    if (!chip) return
+    subActiva[chip.closest('.cat-section').dataset.cat] = chip.dataset.sub
+    actualizarVista()
+  })
 
-  // Nav activo al scroll
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        document.querySelectorAll('.nav-cat-btn').forEach(b =>
-          b.classList.toggle('active', b.dataset.cat === e.target.dataset.cat))
-      }
-    })
-  }, { rootMargin: '-40% 0px -55% 0px' })
-  document.querySelectorAll('.cat-section').forEach(s => observer.observe(s))
+  // Link con #categoria (ej. compartido por WhatsApp) o atrás/adelante del navegador
+  window.addEventListener('hashchange', () => {
+    const cat = decodeURIComponent(location.hash.slice(1))
+    if (nombresVista[cat] && cat !== catActiva) setCategoria(cat)
+  })
 
-  // Nav sticky
+  document.getElementById('search-input').addEventListener('input', actualizarVista)
+  document.getElementById('filter-marca').addEventListener('change', actualizarVista)
+  document.getElementById('filter-promo').addEventListener('change', actualizarVista)
+
+  // Nav sticky + botón "volver arriba"
   const nav = document.getElementById('nav-cats-wrap')
-  window.addEventListener('scroll', () => {
+  const topBtn = document.getElementById('top-btn')
+  const onScroll = () => {
     nav.classList.toggle('sticky', window.scrollY > 200)
-  })
+    topBtn.classList.toggle('hidden', window.scrollY < 900)
+  }
+  window.addEventListener('scroll', onScroll, { passive: true })
+  onScroll()
+  topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }))
 }
 
 /* ── Arranque ──────────────────────────────────────────── */
