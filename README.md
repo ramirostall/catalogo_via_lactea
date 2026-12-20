@@ -15,6 +15,7 @@ Sin frameworks: **HTML + CSS + JavaScript vanilla (ES modules)** sobre **Supabas
 - Filtros por marca y "solo con promo".
 - Precios promocionales por cantidad (ej. "x4 c/u").
 - Sección virtual "Sin TACC" para productos con esa etiqueta.
+- **Carrito de pedido**: botón "+ Agregar" en cada producto, cantidades con promo aplicada automáticamente, panel lateral con total aproximado y envío del pedido armado por WhatsApp. Se guarda en `localStorage`; no pasa por la base ni hay pagos online.
 - Botón flotante de WhatsApp. Responsive.
 
 ### Panel admin (`admin.html`)
@@ -26,7 +27,9 @@ Sin frameworks: **HTML + CSS + JavaScript vanilla (ES modules)** sobre **Supabas
 - Subida de imágenes con validación de formato y tamaño (máx. 5 MB).
 
 ### Seguridad
-- **RLS en Supabase**: lectura pública del catálogo; escritura solo para usuarios con rol `admin`.
+- **RLS en Supabase**: lectura pública del catálogo; escritura solo para usuarios con rol `admin` (`supabase/seguridad_rls.sql`).
+- **El rol no se puede cambiar desde la app**: un trigger en `profiles` impide que un usuario registrado se asigne `admin` a sí mismo. El rol solo se cambia desde el dashboard de Supabase.
+- El carrito no confía en precios guardados: en `localStorage` solo hay `{ id: cantidad }` y los precios salen de los productos recién cargados.
 - Escape de HTML (`esc()`) en todas las interpolaciones de `innerHTML` para prevenir XSS.
 - Validación de tipo y tamaño en la subida de imágenes.
 
@@ -56,10 +59,11 @@ No hay `package.json` ni bundler: no se necesitan dependencias para correr.
 ├── js/
 │   ├── supabase.js         # Cliente, categorías, helpers (fmt, esc, getImageUrl)
 │   ├── app.js              # Catálogo público (render, filtros, navegación)
+│   ├── carrito.js          # Carrito y envío del pedido por WhatsApp
 │   └── admin.js            # Panel admin (auth, CRUD, upload, categorías)
 ├── assets/                 # Logo e íconos
 └── supabase/
-    └── migracion_categorias.sql  # Migración: tabla categorías + RLS
+    └── seguridad_rls.sql   # Tabla categorías + RLS de todo + protección del rol admin
 ```
 
 ---
@@ -87,7 +91,7 @@ python -m http.server 8000
    ```
    > La anon key es pública por diseño y segura porque la protección real la da el **RLS** (solo admins escriben).
 
-3. Ejecutá `supabase/migracion_categorias.sql` en **SQL Editor** para crear la tabla `categorias` y sus políticas de RLS.
+3. Ejecutá `supabase/seguridad_rls.sql` en **SQL Editor**: crea la tabla `categorias` (si no existe), las políticas RLS de `profiles`, `categorias`, `productos` y del bucket `productos`, y el trigger que protege el rol admin. Se puede correr más de una vez.
 
 ### 3. Tablas necesarias
 
@@ -100,7 +104,7 @@ La app espera estas tablas en `public`:
 ### 4. Storage
 
 1. Creá un bucket público llamado `productos`.
-2. Configurá el RLS del bucket: lectura pública, escritura solo admin (misma lógica que `productos`/`categorias`).
+2. Las políticas del bucket (escritura solo admin) ya las crea `supabase/seguridad_rls.sql`.
 
 ### 5. Crear tu usuario admin
 
@@ -132,4 +136,4 @@ Como es un sitio 100% estático, se puede publicar en cualquier hosting gratuito
 
 ## Aviso legal
 
-Los precios son orientativos y pueden variar sin previo aviso. El catálogo es una vitrina informativa — los pedidos se coordinan por WhatsApp.
+Los precios son orientativos y pueden variar sin previo aviso. El carrito arma el pedido, pero el precio final y la disponibilidad se confirman por WhatsApp.
