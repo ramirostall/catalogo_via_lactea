@@ -5,7 +5,8 @@
 --  Se puede correr más de una vez sin romper nada (es idempotente).
 --
 --  Qué hace:
---    1. Función es_admin() para usar en las políticas.
+--    1. Función private.es_admin() para usar en las políticas
+--       (en un esquema que la API no publica).
 --    2. Trigger que IMPIDE que un usuario se asigne/cambie el rol desde la app
 --       (cierra la escalada: registrarse y hacerse admin solo).
 --    3. RLS de profiles, categorias, productos y del bucket "productos".
@@ -27,13 +28,20 @@
 
 
 -- ── 1. Helper: ¿el usuario actual es admin? ──────────────────────────────
+-- Vive en el esquema "private", que la API de Supabase NO publica: las
+-- políticas lo pueden usar, pero nadie lo puede llamar por /rpc.
 -- security definer: lee profiles sin pasar por su RLS (evita recursión).
-create or replace function public.es_admin()
+-- search_path vacío: todo va con esquema explícito (public., auth.).
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to authenticated;
+
+create or replace function private.es_admin()
 returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = ''
 as $$
   select exists (
     select 1 from public.profiles
@@ -41,8 +49,8 @@ as $$
   );
 $$;
 
-revoke all on function public.es_admin() from public;
-grant execute on function public.es_admin() to anon, authenticated;
+revoke all on function private.es_admin() from public;
+grant execute on function private.es_admin() to authenticated;
 
 
 -- ── 2. Nadie puede tocar su rol desde la app ─────────────────────────────
@@ -52,6 +60,7 @@ grant execute on function public.es_admin() to anon, authenticated;
 create or replace function public.proteger_role()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   if current_user in ('anon', 'authenticated') then
@@ -100,15 +109,15 @@ create policy "categorias_lectura_publica" on public.categorias
 
 drop policy if exists "categorias_insert_admin" on public.categorias;
 create policy "categorias_insert_admin" on public.categorias
-  for insert to authenticated with check (public.es_admin());
+  for insert to authenticated with check (private.es_admin());
 
 drop policy if exists "categorias_update_admin" on public.categorias;
 create policy "categorias_update_admin" on public.categorias
-  for update to authenticated using (public.es_admin()) with check (public.es_admin());
+  for update to authenticated using (private.es_admin()) with check (private.es_admin());
 
 drop policy if exists "categorias_delete_admin" on public.categorias;
 create policy "categorias_delete_admin" on public.categorias
-  for delete to authenticated using (public.es_admin());
+  for delete to authenticated using (private.es_admin());
 
 
 -- ── 5. PRODUCTOS ─────────────────────────────────────────────────────────
@@ -120,15 +129,15 @@ create policy "productos_lectura_publica" on public.productos
 
 drop policy if exists "productos_insert_admin" on public.productos;
 create policy "productos_insert_admin" on public.productos
-  for insert to authenticated with check (public.es_admin());
+  for insert to authenticated with check (private.es_admin());
 
 drop policy if exists "productos_update_admin" on public.productos;
 create policy "productos_update_admin" on public.productos
-  for update to authenticated using (public.es_admin()) with check (public.es_admin());
+  for update to authenticated using (private.es_admin()) with check (private.es_admin());
 
 drop policy if exists "productos_delete_admin" on public.productos;
 create policy "productos_delete_admin" on public.productos
-  for delete to authenticated using (public.es_admin());
+  for delete to authenticated using (private.es_admin());
 
 
 -- ── 6. STORAGE: bucket "productos" ───────────────────────────────────────
@@ -137,23 +146,23 @@ create policy "productos_delete_admin" on public.productos
 drop policy if exists "storage_productos_select_admin" on storage.objects;
 create policy "storage_productos_select_admin" on storage.objects
   for select to authenticated
-  using (bucket_id = 'productos' and public.es_admin());
+  using (bucket_id = 'productos' and private.es_admin());
 
 drop policy if exists "storage_productos_insert_admin" on storage.objects;
 create policy "storage_productos_insert_admin" on storage.objects
   for insert to authenticated
-  with check (bucket_id = 'productos' and public.es_admin());
+  with check (bucket_id = 'productos' and private.es_admin());
 
 drop policy if exists "storage_productos_update_admin" on storage.objects;
 create policy "storage_productos_update_admin" on storage.objects
   for update to authenticated
-  using (bucket_id = 'productos' and public.es_admin())
-  with check (bucket_id = 'productos' and public.es_admin());
+  using (bucket_id = 'productos' and private.es_admin())
+  with check (bucket_id = 'productos' and private.es_admin());
 
 drop policy if exists "storage_productos_delete_admin" on storage.objects;
 create policy "storage_productos_delete_admin" on storage.objects
   for delete to authenticated
-  using (bucket_id = 'productos' and public.es_admin());
+  using (bucket_id = 'productos' and private.es_admin());
 
 
 -- ── 7. Borrar políticas viejas peligrosas (encontradas en el diagnóstico) ─
@@ -166,6 +175,12 @@ drop policy if exists "productos_update" on public.productos;
 drop policy if exists "productos_delete" on public.productos;
 drop policy if exists "profiles_update"  on public.profiles;
 drop policy if exists "profiles_select"  on public.profiles;
+
+
+-- ── 8. Borrar la versión vieja de es_admin() en public ───────────────────
+-- Estaba expuesta por la API (/rpc/es_admin). Las políticas ya usan
+-- private.es_admin(), así que se puede borrar sin romper nada.
+drop function if exists public.es_admin();
 
 
 -- ══════════════════════════════════════════════════════════════════════

@@ -20,7 +20,7 @@ Sin frameworks: **HTML + CSS + JavaScript vanilla (ES modules)** sobre **Supabas
 
 ### Panel admin (`admin.html`)
 - Login con correo y contraseña (Supabase Auth, siempre arranca deslogueado).
-- Registro de usuarios; el rol `admin` lo asigna quien administra el proyecto.
+- Sin registro público: los usuarios se crean o invitan desde el dashboard de Supabase (Authentication → Users → Invite user) y el rol `admin` se asigna en la tabla `profiles`. El registro abierto está deshabilitado en Supabase.
 - **Recuperación de contraseña**: "¿Olvidaste tu contraseña?" en el login envía un link al correo (Supabase Auth + SMTP) y el mismo `admin.html` muestra el formulario para fijar la nueva contraseña.
 - CRUD completo de productos: imagen con preview, promos, etiqueta Sin TACC.
 - Gestor de categorías dinámicas (nombre, emoji, orden, slug autogenerado).
@@ -108,9 +108,11 @@ La app espera estas tablas en `public`:
 
 ### 5. Crear tu usuario admin
 
-1. Abrí `admin.html` y registrate con correo y contraseña.
-2. En la tabla `profiles` de Supabase, cambiá el `role` de tu usuario a `admin`.
-3. Volvé a iniciar sesión: ya tenés acceso completo al panel.
+1. En Supabase → **Authentication → Users → Invite user**, invitá el correo (le llega un mail para fijar la contraseña).
+2. En la tabla `profiles` de Supabase, cambiá el `role` de ese usuario a `admin`.
+3. Iniciá sesión en `admin.html`: ya tenés acceso completo al panel.
+
+> El registro público está apagado (Authentication → Sign In / Providers → "Allow new users to sign up" desactivado), así que nadie puede crearse una cuenta desde afuera.
 
 ---
 

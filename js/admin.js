@@ -66,7 +66,6 @@ async function activateAdmin() {
 }
 
 document.getElementById('login-btn').addEventListener('click', loginWithEmail)
-document.getElementById('register-btn').addEventListener('click', registerWithEmail)
 
 async function verifyAdmin(user) {
   const userId = user?.id
@@ -138,25 +137,6 @@ function translateAuthError(error) {
     return 'Contraseña inválida.'
   }
   return error?.message || 'Ocurrió un error. Intentá nuevamente.'
-}
-
-async function registerWithEmail() {
-  const email = document.getElementById('login-user').value.trim()
-  const password = document.getElementById('login-pass').value
-  if (!email || !password) {
-    document.getElementById('login-error').textContent = 'Completá correo electrónico y contraseña para registrarte.'
-    document.getElementById('login-error').classList.remove('hidden')
-    return
-  }
-
-  const { error } = await db.auth.signUp({ email, password })
-  if (error) {
-    document.getElementById('login-error').textContent = translateAuthError(error)
-    document.getElementById('login-error').classList.remove('hidden')
-    return
-  }
-
-  showLogin('Te registraste correctamente. Pedí el cambio de rol admin con quien administra el proyecto.')
 }
 
 /* ── Recuperar contraseña ────────────────────────────── */
