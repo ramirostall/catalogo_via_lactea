@@ -130,7 +130,7 @@
     <div class="footer-inner">
       <div class="footer-brand">Vía Láctea Distribuidora Mayorista</div>
       <p>Los precios son orientativos y pueden variar sin previo aviso.</p>
-      <p>Consultá disponibilidad por WhatsApp antes de realizar el pedido.</p>
+      <p>Armá tu pedido y envialo por WhatsApp: te confirmamos precio final y disponibilidad.</p>
     </div>
   </footer>
 
@@ -138,6 +138,42 @@
     <a href="https://wa.me/5492914043014" target="_blank" rel="noopener" class="wa-btn" title="Consultar por WhatsApp">
       <img src="assets/whatsapp.png" alt="WhatsApp" aria-hidden="false">
     </a>
+
+  <!-- CARRITO: botón flotante -->
+  <button type="button" class="cart-fab hidden" id="cart-fab" aria-label="Ver mi pedido">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" />
+      <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+    </svg>
+    <span class="cart-badge" id="cart-badge">0</span>
+  </button>
+
+  <!-- CARRITO: panel lateral -->
+  <div class="cart-overlay hidden" id="cart-overlay"></div>
+  <aside class="cart-drawer" id="cart-drawer" aria-labelledby="cart-title" aria-hidden="true" inert>
+    <div class="cart-head">
+      <h2 id="cart-title">Tu pedido</h2>
+      <button type="button" class="cart-close" id="cart-close" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="cart-items" id="cart-items"></div>
+    <div class="cart-foot">
+      <div class="cart-total">
+        <span>Total aproximado</span>
+        <strong id="cart-total">$0,00</strong>
+      </div>
+      <p class="cart-note">Los precios son orientativos. Te confirmamos precio final y disponibilidad por WhatsApp.</p>
+      <div class="cart-datos">
+        <input type="text" id="cart-nombre" placeholder="Tu nombre (opcional)" maxlength="80" autocomplete="name" />
+        <input type="text" id="cart-negocio" placeholder="Negocio / dirección (opcional)" maxlength="120" />
+        <textarea id="cart-notas" placeholder="Notas para el pedido (opcional)" maxlength="300" rows="2"></textarea>
+      </div>
+      <button type="button" class="cart-enviar" id="cart-enviar" disabled>
+        <img src="assets/whatsapp.png" alt="" aria-hidden="true" />
+        Enviar pedido por WhatsApp
+      </button>
+      <button type="button" class="cart-vaciar hidden" id="cart-vaciar">Vaciar pedido</button>
+    </div>
+  </aside>
 
   <script type="module" src="js/app.js"></script>
 </body>

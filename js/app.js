@@ -1,4 +1,5 @@
 import { db, CATEGORIAS, cargarCategorias, fmt, getImageUrl, esc } from './supabase.js'
+import { initCarrito, controlCarritoHTML } from './carrito.js'
 
 let todos = []
 
@@ -49,6 +50,7 @@ function buildCard(p) {
         <div class="precio-principal">$${fmt(p.precio)}<span class="unidad">/ ${esc(p.unidad)}</span></div>
         ${promoHTML}
       </div>
+      ${controlCarritoHTML(p.id)}
     </div>`
 }
 
@@ -136,6 +138,7 @@ function renderCatalogo(productos) {
   const firstCat = catsOrdenadas[0]
   activarNav(firstCat)
   bindEvents()
+  initCarrito(productos)
 }
 
 /* ── Activar categoría ─────────────────────────────────── */
