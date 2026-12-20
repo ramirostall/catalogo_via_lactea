@@ -89,7 +89,7 @@ alter table public.profiles enable row level security;
 drop policy if exists "profiles_leer_propio" on public.profiles;
 create policy "profiles_leer_propio" on public.profiles
   for select to authenticated
-  using (id = auth.uid());
+  using (id = (select auth.uid()));  -- (select ...) = se calcula una vez por consulta
 
 
 -- ── 4. CATEGORIAS ────────────────────────────────────────────────────────
@@ -181,6 +181,19 @@ drop policy if exists "profiles_select"  on public.profiles;
 -- Estaba expuesta por la API (/rpc/es_admin). Las políticas ya usan
 -- private.es_admin(), así que se puede borrar sin romper nada.
 drop function if exists public.es_admin();
+
+
+-- ── 9. Borrar políticas viejas duplicadas (Performance Advisor) ──────────
+-- Hacían lo mismo que las de este archivo (lectura pública / solo admin),
+-- pero tener dos políticas para la misma acción obliga a evaluar ambas.
+drop policy if exists "categorias_admin_insert" on public.categorias;
+drop policy if exists "categorias_admin_update" on public.categorias;
+drop policy if exists "categorias_admin_delete" on public.categorias;
+drop policy if exists "productos_select"        on public.productos;
+drop policy if exists "fotos 1hmvp5f_1"         on storage.objects;
+drop policy if exists "fotos 1hmvp5f_2"         on storage.objects;
+drop policy if exists "fotos 1hmvp5f_3"         on storage.objects;
+drop policy if exists "fotos_select_admin"      on storage.objects;
 
 
 -- ══════════════════════════════════════════════════════════════════════
