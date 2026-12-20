@@ -121,6 +121,7 @@
             <p id="productos-count">Cargando…</p>
           </div>
           <div class="header-actions">
+            <button type="button" class="revisar-btn hidden" id="revisar-btn" aria-pressed="false"></button>
             <input type="search" id="admin-search" placeholder="Buscar…" class="admin-search"/>
             <select id="admin-filter-cat" class="admin-sel">
               <option value="">Todas las categorías</option>
@@ -129,13 +130,13 @@
         </div>
         <div class="productos-table-wrap">
           <table class="productos-table">
-            <thead>
+            <thead id="productos-thead">
               <tr>
                 <th>Imagen</th>
-                <th>Nombre</th>
-                <th>Marca</th>
-                <th>Categoría</th>
-                <th>Precio</th>
+                <th data-sort="nombre"><button type="button" class="th-sort">Nombre <span class="sort-ico" aria-hidden="true"></span></button></th>
+                <th data-sort="marca"><button type="button" class="th-sort">Marca <span class="sort-ico" aria-hidden="true"></span></button></th>
+                <th data-sort="categoria"><button type="button" class="th-sort">Categoría <span class="sort-ico" aria-hidden="true"></span></button></th>
+                <th data-sort="precio"><button type="button" class="th-sort">Precio <span class="sort-ico" aria-hidden="true"></span></button></th>
                 <th>Acciones</th>
               </tr>
             </thead>

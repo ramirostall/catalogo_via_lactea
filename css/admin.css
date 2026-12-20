@@ -278,12 +278,58 @@ body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--t
 .td-precio small { font-weight: 400; color: var(--texto-muted); }
 .td-actions { display: flex; gap: 8px; }
 .cat-badge {
+  display: inline-block;
+  white-space: nowrap;
   font-size: .78rem;
   padding: 4px 10px;
   background: var(--bg);
   border-radius: 100px;
   border: 1px solid var(--border);
 }
+
+/* Encabezados ordenables */
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.th-sort:hover { color: var(--texto); }
+.sort-ico { font-size: .7rem; opacity: .45; }
+.productos-table th.sorted { color: var(--rojo); }
+.productos-table th.sorted .sort-ico { opacity: 1; }
+
+/* Filas con valores para revisar */
+.productos-table tr.fila-revisar td { background: #FFF8E1; }
+.productos-table tr.fila-revisar:hover td { background: #FFF3CD; }
+.td-aviso {
+  margin-top: 4px;
+  font-size: .75rem;
+  font-weight: 600;
+  color: #8D6E00;
+}
+.revisar-btn {
+  padding: 9px 14px;
+  border: 1.5px solid #F2C94C;
+  border-radius: 9px;
+  background: #FFF8E1;
+  color: #7A5D00;
+  font-family: 'DM Sans', sans-serif;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .16s;
+}
+.revisar-btn:hover { background: #FFF0C2; }
+.revisar-btn.active { background: var(--texto); border-color: var(--texto); color: #fff; }
 .empty-row {
   text-align: center;
   padding: 60px !important;

@@ -280,28 +280,104 @@ async function cargarProductos() {
 
   if (error) { alert('Error cargando productos: ' + error.message); return }
   productos = data || []
-  renderTabla(productos)
+  filtrarTabla()
   document.getElementById('productos-count').textContent = `${productos.length} productos en total`
+}
+
+/* ── Valores raros para revisar ──────────────────────── */
+const PRECIO_MINIMO = 100
+
+function problemas(p) {
+  const lista = []
+  const precio = Number(p.precio)
+  if (!Number.isFinite(precio) || precio <= 0) lista.push('Sin precio')
+  else if (precio < PRECIO_MINIMO) lista.push(`Precio muy bajo ($${fmt(precio)})`)
+  if (p.promo_cantidad && p.promo_precio && Number(p.promo_precio) >= precio) lista.push('La promo no es más barata')
+  if (!(p.marca || '').trim()) lista.push('Sin marca')
+  if (!(p.unidad || '').trim()) lista.push('Sin unidad')
+  if (!p.imagen) lista.push('Sin imagen')
+  return lista
+}
+
+function actualizarBotonRevisar() {
+  const btn = document.getElementById('revisar-btn')
+  const n = productos.filter(p => problemas(p).length).length
+  if (!n) soloRevisar = false
+  btn.classList.toggle('hidden', !n)
+  btn.classList.toggle('active', soloRevisar)
+  btn.setAttribute('aria-pressed', String(soloRevisar))
+  btn.textContent = soloRevisar
+    ? '✕ Ver todos'
+    : `⚠️ ${n} producto${n !== 1 ? 's' : ''} para revisar`
+}
+
+/* ── Orden por columna (click en el encabezado) ──────── */
+let orden = { col: null, dir: 1 } // dir: 1 = menor a mayor, -1 = mayor a menor
+let soloRevisar = false
+const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true })
+
+function valorOrden(p, col) {
+  if (col === 'precio') return Number.isFinite(Number(p.precio)) ? Number(p.precio) : null
+  if (col === 'categoria') return CATEGORIAS[p.categoria]?.nombre || p.categoria || ''
+  return (p[col] || '').trim()
+}
+
+function ordenar(lista) {
+  if (!orden.col) return lista
+  const { col, dir } = orden
+  return [...lista].sort((a, b) => {
+    const va = valorOrden(a, col), vb = valorOrden(b, col)
+    // Los vacíos siempre al final
+    const vaVacio = va === null || va === '', vbVacio = vb === null || vb === ''
+    if (vaVacio || vbVacio) return vaVacio - vbVacio
+    const r = col === 'precio' ? va - vb : collator.compare(va, vb)
+    return r * dir || collator.compare(a.nombre || '', b.nombre || '')
+  })
+}
+
+document.getElementById('productos-thead').addEventListener('click', e => {
+  const th = e.target.closest('th[data-sort]')
+  if (!th) return
+  const col = th.dataset.sort
+  // 1er click: menor→mayor · 2do: mayor→menor · 3ro: orden original
+  if (orden.col !== col) orden = { col, dir: 1 }
+  else if (orden.dir === 1) orden.dir = -1
+  else orden = { col: null, dir: 1 }
+  filtrarTabla()
+})
+
+function actualizarEncabezados() {
+  document.querySelectorAll('#productos-thead th[data-sort]').forEach(th => {
+    const activa = th.dataset.sort === orden.col
+    th.classList.toggle('sorted', activa)
+    th.setAttribute('aria-sort', activa ? (orden.dir === 1 ? 'ascending' : 'descending') : 'none')
+    th.querySelector('.sort-ico').textContent = activa ? (orden.dir === 1 ? '▲' : '▼') : '↕'
+  })
 }
 
 function renderTabla(lista) {
   const tbody = document.getElementById('productos-tbody')
   if (!lista.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty-row">No hay productos todavía. ¡Agregá el primero!</td></tr>`
+    const msg = productos.length
+      ? 'Ningún producto coincide con la búsqueda o el filtro.'
+      : 'No hay productos todavía. ¡Agregá el primero!'
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-row">${msg}</td></tr>`
     return
   }
   tbody.innerHTML = lista.map(p => {
     const imgUrl = getImageUrl(p.imagen)
     const catLabel = CATEGORIAS[p.categoria]?.nombre || p.categoria
     const catEmoji = CATEGORIAS[p.categoria]?.icono || '📦'
+    const probs = problemas(p)
     return `
-      <tr data-id="${p.id}">
+      <tr data-id="${p.id}"${probs.length ? ' class="fila-revisar"' : ''}>
         <td class="td-img">
           ${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(p.nombre)}" class="thumb">` : `<div class="thumb-ph">${esc(catEmoji)}</div>`}
         </td>
         <td>
           <div class="td-nombre">${esc(p.nombre)}</div>
           <div class="td-sub">${esc(p.subcategoria || '')}</div>
+          ${probs.length ? `<div class="td-aviso">⚠️ ${probs.map(esc).join(' · ')}</div>` : ''}
         </td>
         <td>${esc(p.marca)}</td>
         <td><span class="cat-badge">${esc(catEmoji)} ${esc(catLabel)}</span></td>
@@ -326,14 +402,21 @@ function renderTabla(lista) {
 document.getElementById('admin-search').addEventListener('input', filtrarTabla)
 document.getElementById('admin-filter-cat').addEventListener('change', filtrarTabla)
 
+document.getElementById('revisar-btn').addEventListener('click', () => {
+  soloRevisar = !soloRevisar
+  filtrarTabla()
+})
+
 function filtrarTabla() {
   const q = document.getElementById('admin-search').value.toLowerCase()
   const cat = document.getElementById('admin-filter-cat').value
   const filtrados = productos.filter(p =>
-    (!q || p.nombre.toLowerCase().includes(q) || p.marca.toLowerCase().includes(q)) &&
+    (!q || (p.nombre || '').toLowerCase().includes(q) || (p.marca || '').toLowerCase().includes(q)) &&
     (!cat || p.categoria === cat)
   )
-  renderTabla(filtrados)
+  actualizarBotonRevisar()
+  actualizarEncabezados()
+  renderTabla(ordenar(soloRevisar ? filtrados.filter(p => problemas(p).length) : filtrados))
 }
 
 /* ══════════════════════════════════════════════════════════
